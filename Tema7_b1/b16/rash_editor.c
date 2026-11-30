@@ -99,7 +99,7 @@ static int save_doc(RashUi *u){
 static void on_save(GtkButton *button,gpointer user_data){
     (void)button;save_doc((RashUi*)user_data);
 }
-static void update_total_db(int id){
+static int update_total_db(int id){
     sqlite3_stmt *st=NULL;
     if(prepare(&st,"UPDATE Накладные SET Сумма=("
                   "SELECT COALESCE(SUM(s.Расход*COALESCE(t.[Цена розничная],0)),0) "
@@ -107,9 +107,12 @@ static void update_total_db(int id){
                   "ON t.[Код товара]=s.[Код товара] WHERE s.[Код накладной]=?) "
                   "WHERE [Код накладной]=?")){
         sqlite3_bind_int(st,1,id);sqlite3_bind_int(st,2,id);
-        sqlite3_step(st);
+        int ok=(sqlite3_step(st)==SQLITE_DONE);
+        sqlite3_finalize(st);
+        return ok;
     }
     sqlite3_finalize(st);
+    return 0;
 }
 static void on_add(GtkButton *button,gpointer user_data){
     (void)button;
@@ -136,7 +139,7 @@ static void on_add(GtkButton *button,gpointer user_data){
         ok=sqlite3_step(st)==SQLITE_DONE;
     }else ok=0;
     sqlite3_finalize(st);
-    if(ok)update_total_db(u->doc_id);
+    if(ok)ok=update_total_db(u->doc_id);
     if(!sql_run(ok?"COMMIT":"ROLLBACK"))ok=0;
     if(!ok)warn_user(u,"Не удалось добавить товар. Проверьте остаток на складе.");
     refresh_lines(u);
@@ -150,11 +153,13 @@ static void on_remove(GtkButton *button,gpointer user_data){
     if(!sql_run("BEGIN IMMEDIATE")){warn_user(u,sqlite3_errmsg(db));return;}
     sqlite3_stmt *st=NULL;
     int ok=prepare(&st,"UPDATE Товары SET Количество=COALESCE(Количество,0)+("
-       "SELECT Расход FROM [Строки накладной] WHERE [Код строки накладной]=?) "
+       "SELECT Расход FROM [Строки накладной] "
+       "WHERE [Код строки накладной]=? AND [Код накладной]=?) "
        "WHERE [Код товара]=(SELECT [Код товара] FROM [Строки накладной] "
-       "WHERE [Код строки накладной]=?)");
+       "WHERE [Код строки накладной]=? AND [Код накладной]=?)");
     if(ok){
-        sqlite3_bind_int(st,1,lineid);sqlite3_bind_int(st,2,lineid);
+        sqlite3_bind_int(st,1,lineid);sqlite3_bind_int(st,2,u->doc_id);
+        sqlite3_bind_int(st,3,lineid);sqlite3_bind_int(st,4,u->doc_id);
         ok=(sqlite3_step(st)==SQLITE_DONE && sqlite3_changes(db)==1);
     }
     sqlite3_finalize(st);
@@ -164,7 +169,7 @@ static void on_remove(GtkButton *button,gpointer user_data){
         ok=(sqlite3_step(st)==SQLITE_DONE && sqlite3_changes(db)==1);
     }else ok=0;
     sqlite3_finalize(st);
-    if(ok)update_total_db(u->doc_id);
+    if(ok)ok=update_total_db(u->doc_id);
     if(!sql_run(ok?"COMMIT":"ROLLBACK"))ok=0;
     if(!ok)warn_user(u,"Не удалось удалить строку");
     refresh_lines(u);
