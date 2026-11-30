@@ -229,7 +229,7 @@ void OpenRashDocument(int id){
     for(int k=0;k<4;k++){
         GtkCellRenderer *render=gtk_cell_renderer_text_new();
         GtkTreeViewColumn *col=gtk_tree_view_column_new_with_attributes(
-            headers[k],render,"text",k,-1);
+            headers[k],render,"text",k,NULL);
         /* Quantity and price columns are already formatted as strings. */
         gtk_tree_view_append_column(GTK_TREE_VIEW(u.tree),col);
     }
