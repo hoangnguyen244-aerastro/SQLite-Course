@@ -1,0 +1,14 @@
+# Local build artifacts
+**/obj/
+**/*.o
+**/*.depend
+**/*.layout
+**/*.exe
+
+# Local caches and logs
+**/__pycache__/
+**/*.pyc
+**/*.log
+**/*.tmp
+
+# Keep SQLite databases, source code, Glade files, reports and evidence tracked.
