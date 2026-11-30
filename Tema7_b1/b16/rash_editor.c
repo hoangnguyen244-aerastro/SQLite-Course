@@ -5,6 +5,17 @@
 #include <stdio.h>
 #include <time.h>
 
+/* Trace UI startup stages for diagnosing Windows GTK crashes.
+   The log contains only document IDs and stage names, not personal data. */
+static void rash_trace(int id, const char *stage) {
+    FILE *f = fopen("tema7_rash_debug.log", "a");
+    if (f) {
+        fprintf(f, "doc=%d stage=%s\n", id, stage);
+        fclose(f);
+    }
+}
+
+
 typedef struct {
     int doc_id;
     GtkWidget *dialog, *number, *date, *supplier, *buyer, *total;
@@ -52,9 +63,11 @@ static void refresh_lines(RashUi *u){
         while(sqlite3_step(st)==SQLITE_ROW){
             const char *name=(const char*)sqlite3_column_text(st,1);
             gtk_list_store_append(u->lines,&it);
+            char quantity[32], price[64];
+            g_snprintf(quantity,sizeof(quantity),"%d",sqlite3_column_int(st,2));
+            g_snprintf(price,sizeof(price),"%.2f",sqlite3_column_double(st,3));
             gtk_list_store_set(u->lines,&it,0,sqlite3_column_int(st,0),
-               1,name?name:"",2,sqlite3_column_int(st,2),
-               3,sqlite3_column_double(st,3),-1);
+               1,name?name:"",2,quantity,3,price,-1);
         }
     }
     sqlite3_finalize(st);
@@ -86,7 +99,7 @@ static int save_doc(RashUi *u){
 static void on_save(GtkButton *button,gpointer user_data){
     (void)button;save_doc((RashUi*)user_data);
 }
-static void update_total_db(int id){
+static int update_total_db(int id){
     sqlite3_stmt *st=NULL;
     if(prepare(&st,"UPDATE Накладные SET Сумма=("
                   "SELECT COALESCE(SUM(s.Расход*COALESCE(t.[Цена розничная],0)),0) "
@@ -94,9 +107,12 @@ static void update_total_db(int id){
                   "ON t.[Код товара]=s.[Код товара] WHERE s.[Код накладной]=?) "
                   "WHERE [Код накладной]=?")){
         sqlite3_bind_int(st,1,id);sqlite3_bind_int(st,2,id);
-        sqlite3_step(st);
+        int ok=(sqlite3_step(st)==SQLITE_DONE);
+        sqlite3_finalize(st);
+        return ok;
     }
     sqlite3_finalize(st);
+    return 0;
 }
 static void on_add(GtkButton *button,gpointer user_data){
     (void)button;
@@ -123,7 +139,7 @@ static void on_add(GtkButton *button,gpointer user_data){
         ok=sqlite3_step(st)==SQLITE_DONE;
     }else ok=0;
     sqlite3_finalize(st);
-    if(ok)update_total_db(u->doc_id);
+    if(ok)ok=update_total_db(u->doc_id);
     if(!sql_run(ok?"COMMIT":"ROLLBACK"))ok=0;
     if(!ok)warn_user(u,"Не удалось добавить товар. Проверьте остаток на складе.");
     refresh_lines(u);
@@ -137,11 +153,13 @@ static void on_remove(GtkButton *button,gpointer user_data){
     if(!sql_run("BEGIN IMMEDIATE")){warn_user(u,sqlite3_errmsg(db));return;}
     sqlite3_stmt *st=NULL;
     int ok=prepare(&st,"UPDATE Товары SET Количество=COALESCE(Количество,0)+("
-       "SELECT Расход FROM [Строки накладной] WHERE [Код строки накладной]=?) "
+       "SELECT Расход FROM [Строки накладной] "
+       "WHERE [Код строки накладной]=? AND [Код накладной]=?) "
        "WHERE [Код товара]=(SELECT [Код товара] FROM [Строки накладной] "
-       "WHERE [Код строки накладной]=?)");
+       "WHERE [Код строки накладной]=? AND [Код накладной]=?)");
     if(ok){
-        sqlite3_bind_int(st,1,lineid);sqlite3_bind_int(st,2,lineid);
+        sqlite3_bind_int(st,1,lineid);sqlite3_bind_int(st,2,u->doc_id);
+        sqlite3_bind_int(st,3,lineid);sqlite3_bind_int(st,4,u->doc_id);
         ok=(sqlite3_step(st)==SQLITE_DONE && sqlite3_changes(db)==1);
     }
     sqlite3_finalize(st);
@@ -151,7 +169,7 @@ static void on_remove(GtkButton *button,gpointer user_data){
         ok=(sqlite3_step(st)==SQLITE_DONE && sqlite3_changes(db)==1);
     }else ok=0;
     sqlite3_finalize(st);
-    if(ok)update_total_db(u->doc_id);
+    if(ok)ok=update_total_db(u->doc_id);
     if(!sql_run(ok?"COMMIT":"ROLLBACK"))ok=0;
     if(!ok)warn_user(u,"Не удалось удалить строку");
     refresh_lines(u);
@@ -164,9 +182,12 @@ static void input_row(GtkWidget *grid,int row,const char *label,GtkWidget *widge
 }
 void OpenRashDocument(int id){
     RashUi u={0};u.doc_id=id;
+    rash_trace(id,"enter-editor");
     u.dialog=gtk_dialog_new_with_buttons("Расходная накладная",GTK_WINDOW(wRash),
                   GTK_DIALOG_MODAL|GTK_DIALOG_DESTROY_WITH_PARENT,
                   "Закрыть",GTK_RESPONSE_CLOSE,NULL);
+    if (!u.dialog) { rash_trace(id,"dialog-create-failed"); return; }
+    rash_trace(id,"dialog-created");
     gtk_window_set_default_size(GTK_WINDOW(u.dialog),680,570);
     GtkWidget *box=gtk_dialog_get_content_area(GTK_DIALOG(u.dialog));
     GtkWidget *grid=gtk_grid_new();
@@ -183,6 +204,7 @@ void OpenRashDocument(int id){
     GtkWidget *save=gtk_button_new_with_label("Сохранить поля накладной");
     gtk_grid_attach(GTK_GRID(grid),save,0,4,2,1);
     g_signal_connect(save,"clicked",G_CALLBACK(on_save),&u);
+    rash_trace(id,"header-controls-created");
     sqlite3_stmt *st=NULL;
     if(prepare(&st,"SELECT Номер,Дата,Поставщик,Покупатель FROM Накладные "
                    "WHERE [Код накладной]=? AND Тип=0")){
@@ -197,16 +219,21 @@ void OpenRashDocument(int id){
         }
     }
     sqlite3_finalize(st);
-    u.lines=gtk_list_store_new(4,G_TYPE_INT,G_TYPE_STRING,G_TYPE_INT,G_TYPE_DOUBLE);
+    rash_trace(id,"header-query-completed");
+    /* GtkCellRendererText expects string values.  Store formatted numeric
+       values as strings to avoid GTK/GValue conversion issues on old Windows. */
+    u.lines=gtk_list_store_new(4,G_TYPE_INT,G_TYPE_STRING,G_TYPE_STRING,G_TYPE_STRING);
+    rash_trace(id,"lines-model-created");
     u.tree=gtk_tree_view_new_with_model(GTK_TREE_MODEL(u.lines));
     const char *headers[]={"Код","Товар","Расход","Цена"};
     for(int k=0;k<4;k++){
         GtkCellRenderer *render=gtk_cell_renderer_text_new();
         GtkTreeViewColumn *col=gtk_tree_view_column_new_with_attributes(
-            headers[k],render,k==3?"text":"text",k,-1);
-        /* Double is formatted by the renderer using default conversion. */
+            headers[k],render,"text",k,NULL);
+        /* Quantity and price columns are already formatted as strings. */
         gtk_tree_view_append_column(GTK_TREE_VIEW(u.tree),col);
     }
+    rash_trace(id,"columns-created");
     GtkWidget *sc=gtk_scrolled_window_new(NULL,NULL);
     gtk_widget_set_size_request(sc,-1,230);
     gtk_container_add(GTK_CONTAINER(sc),u.tree);
@@ -233,6 +260,7 @@ void OpenRashDocument(int id){
         }
     }
     sqlite3_finalize(st);
+    rash_trace(id,"goods-loaded");
     GtkWidget *add=gtk_button_new_with_label("Добавить строку");
     GtkWidget *remove=gtk_button_new_with_label("Удалить строку");
     gtk_grid_attach(GTK_GRID(edit),add,0,2,1,1);
@@ -242,10 +270,14 @@ void OpenRashDocument(int id){
     u.total=gtk_label_new("0.00");
     input_row(edit,3,"Сумма накладной",u.total);
     refresh_lines(&u);
+    rash_trace(id,"initial-lines-loaded");
     gtk_widget_show_all(u.dialog);
+    rash_trace(id,"dialog-shown");
     gtk_dialog_run(GTK_DIALOG(u.dialog));
     gtk_widget_destroy(u.dialog);
+    rash_trace(id,"dialog-destroyed");
     g_object_unref(u.lines);
+    rash_trace(id,"editor-exited");
 }
 int DeleteRashDocument(int id){
     if(!sql_run("BEGIN IMMEDIATE"))return 0;

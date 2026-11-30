@@ -1,0 +1,14 @@
+# Code::Blocks generated files (Tema 7)
+**/obj/
+**/bin/Debug/*.exe
+**/bin/Release/*.exe
+**/*.depend
+**/*.layout
+
+# Local GTK crash trace
+**/tema7_rash_debug.log
+
+# Local or temporary database copies, while retaining the tracked demo b16.db
+**/*_backup*.db
+**/*_temp.db
+**/*_test.db
