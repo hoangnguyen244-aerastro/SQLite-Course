@@ -47,6 +47,28 @@ jobs:
           # A running interactive application is expected to be stopped by timeout.
           if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then exit "$rc"; fi
           if grep -Ei 'Gtk-(ERROR|CRITICAL)|GLib-CRITICAL|segmentation fault' ../../../gtk-startup.log; then exit 1; fi
+      - name: Exercise actual outgoing invoice GTK editor (headless integration)
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd Tema7_b1
+          mkdir -p ci-gui
+          cp b16/bin/Debug/b16.db b16/bin/Debug/main.glade ci-gui/
+          gcc -std=gnu11 -fcommon -g -Wall -Wno-deprecated-declarations -rdynamic \
+            tests/gui_smoke.c \
+            b16/prih.c b16/prih_stroka.c b16/prih_stroki.c \
+            b16/rash.c b16/rash_editor.c b16/settings.c \
+            b16/tovar.c b16/tovar_extra.c b16/tovari.c \
+            -o ci-gui/gui-smoke $(pkg-config --cflags --libs gtk+-3.0) -lsqlite3 -lm
+          cd ci-gui
+          timeout 12s xvfb-run -a ./gui-smoke
+      - name: Upload GTK outgoing editor trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tema7-outgoing-invoice-trace
+          path: Tema7_b1/ci-gui/tema7_rash_debug.log
+          if-no-files-found: ignore
       - name: Upload automated verification log
         if: always()
         uses: actions/upload-artifact@v4
