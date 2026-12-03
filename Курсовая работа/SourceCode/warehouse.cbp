@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file><FileVersion major="1" minor="6" />
+<Project><Option title="WarehouseSQLite"/><Option pch_mode="2"/><Option compiler="gcc"/>
+<Build><Target title="Debug"><Option output="bin/Debug/warehouse" prefix_auto="1" extension_auto="1"/><Option object_output="obj/Debug/"/><Option type="1"/><Option compiler="gcc"/></Target></Build>
+<Compiler><Add option="-std=c11"/><Add option="-Wall"/><Add option="-Wextra"/><Add option="-g"/></Compiler>
+<Linker><Add library="gtk-3"/><Add library="gdk-3"/><Add library="gobject-2.0"/><Add library="glib-2.0"/><Add library="sqlite3"/></Linker>
+<Unit filename="main.c"><Option compilerVar="CC"/></Unit><Unit filename="ui/warehouse.glade"/><Unit filename="sql/schema.sql"/><Unit filename="sql/seed.sql"/>
+<Extensions><code_completion/><envvars/><debugger/></Extensions></Project></CodeBlocks_project_file>

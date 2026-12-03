@@ -1,0 +1,13 @@
+digraph ER {
+ graph [rankdir=LR, bgcolor="white",splines=polyline,nodesep=.55,ranksep=1];
+ node [shape=record,fontname="DejaVu Sans",fontsize=11,style=filled,fillcolor="#f1f5f9",color="#334155"];
+ categories [label="{CATEGORIES|PK id : INTEGER\lname : TEXT UNIQUE\l}"];
+ partners [label="{PARTNERS|PK id : INTEGER\lname : TEXT\lcontact : TEXT\laddress : TEXT\l}"];
+ products [label="{PRODUCTS|PK id : INTEGER\lFK category_id\lsku : TEXT UNIQUE\lname : TEXT\lunit : TEXT\lprice_kopecks : INTEGER\l}"];
+ invoices [label="{INVOICES|PK id : INTEGER\lnumber : TEXT UNIQUE\lmovement : IN/OUT\lFK partner_id\linvoice_date : TEXT\lnote : TEXT\l}"];
+ lines [label="{INVOICE_LINES|PK id : INTEGER\lFK invoice_id\lFK product_id\lquantity : INTEGER\lunit_price_kopecks : INTEGER\l}"];
+ categories -> products [label="1:N"];
+ partners -> invoices [label="1:N"];
+ products -> lines [label="1:N"];
+ invoices -> lines [label="1:N"];
+}

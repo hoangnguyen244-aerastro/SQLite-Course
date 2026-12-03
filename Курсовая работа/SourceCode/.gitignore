@@ -1,0 +1,12 @@
+/bin/
+/obj/
+*.exe
+*.o
+*.layout
+*.depend
+*.log
+__pycache__/
+*.pyc
+/data/*.db-journal
+/data/*.db-wal
+/data/*.db-shm

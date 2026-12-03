@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+ <requires lib="gtk+" version="3.20"/>
+ <object class="GtkWindow" id="main_window">
+  <property name="title">Складской учет — SQLite</property><property name="default-width">1050</property><property name="default-height">680</property>
+  <child><object class="GtkBox" id="root_box"><property name="orientation">vertical</property><property name="spacing">8</property><property name="margin">12</property>
+   <child><object class="GtkLabel" id="title"><property name="label">УЧЕТ ТОВАРОВ И СКЛАДСКИХ ОПЕРАЦИЙ</property><property name="xalign">0</property></object></child>
+   <child><object class="GtkBox" id="toolbar"><property name="spacing">6</property>
+    <child><object class="GtkComboBoxText" id="entity_combo"/></child>
+    <child><object class="GtkButton" id="button_add"><property name="label">Добавить</property></object></child>
+    <child><object class="GtkButton" id="button_edit"><property name="label">Изменить</property></object></child>
+    <child><object class="GtkButton" id="button_delete"><property name="label">Удалить</property></object></child>
+    <child><object class="GtkButton" id="button_print_one"><property name="label">Печать карточки</property></object></child>
+    <child><object class="GtkButton" id="button_print_list"><property name="label">Печать списка</property></object></child>
+    <child><object class="GtkButton" id="button_refresh"><property name="label">Обновить</property></object></child>
+   </object></child>
+   <child><object class="GtkScrolledWindow"><property name="vexpand">True</property><child><object class="GtkTreeView" id="data_view"/></child></object></child>
+   <child><object class="GtkLabel" id="status"><property name="xalign">0</property><property name="label">Готово</property></object></child>
+  </object></child>
+ </object>
+ <object class="GtkDialog" id="dialog_categories"><property name="title">Форма: Категории</property><property name="modal">True</property><child internal-child="vbox"><object class="GtkBox"><child><object class="GtkGrid" id="grid_categories"><property name="row-spacing">8</property><property name="column-spacing">8</property><property name="margin">16</property></object></child></object></child></object>
+ <object class="GtkDialog" id="dialog_partners"><property name="title">Форма: Контрагенты</property><property name="modal">True</property><child internal-child="vbox"><object class="GtkBox"><child><object class="GtkGrid" id="grid_partners"><property name="row-spacing">8</property><property name="column-spacing">8</property><property name="margin">16</property></object></child></object></child></object>
+ <object class="GtkDialog" id="dialog_products"><property name="title">Форма: Товары</property><property name="modal">True</property><child internal-child="vbox"><object class="GtkBox"><child><object class="GtkGrid" id="grid_products"><property name="row-spacing">8</property><property name="column-spacing">8</property><property name="margin">16</property></object></child></object></child></object>
+ <object class="GtkDialog" id="dialog_invoices"><property name="title">Форма: Накладные</property><property name="modal">True</property><child internal-child="vbox"><object class="GtkBox"><child><object class="GtkGrid" id="grid_invoices"><property name="row-spacing">8</property><property name="column-spacing">8</property><property name="margin">16</property></object></child></object></child></object>
+ <object class="GtkDialog" id="dialog_invoice_lines"><property name="title">Форма: Строки накладных</property><property name="modal">True</property><child internal-child="vbox"><object class="GtkBox"><child><object class="GtkGrid" id="grid_invoice_lines"><property name="row-spacing">8</property><property name="column-spacing">8</property><property name="margin">16</property></object></child></object></child></object>
+</interface>

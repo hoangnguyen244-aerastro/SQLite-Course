@@ -1,0 +1,6 @@
+digraph architecture {
+ graph [rankdir=TB,bgcolor="white",ranksep=.6];
+ node [shape=box,style="rounded,filled",fillcolor="#ecfdf5",color="#065f46",fontname="DejaVu Sans",fontsize=12,margin="0.22,0.12"];
+ user [label="Пользователь"]; ui [label="GTK3 + Glade\nОсновное окно и пять форм"]; app [label="C: main.c\nCRUD / проверки / печать"]; api [label="SQLite3 C API\nПодготовленные запросы"]; db [label="data/warehouse.db\n5 таблиц + 2 представления"];
+ user -> ui -> app -> api -> db;
+}
